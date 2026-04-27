@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الأدلة الإرشادية لنظام Blackboard Ultra</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة SheetJS لاستيراد Excel (مرة واحدة فقط) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { 
+            getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { 
+            getFirestore, collection, addDoc, getDocs, query, orderBy, 
+            serverTimestamp, deleteDoc, doc, updateDoc, getDoc, writeBatch
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // ============================================================
+        // 🔥 إعدادات Firebase - استبدل هذه القيم بإعدادات مشروعك
+        // ============================================================
+       const firebaseConfig = {
+    apiKey: "AIzaSyB6h3rMF35ikyA333u6gas57myFT_JB8HA",
+    authDomain: "guides-52089.firebaseapp.com",
+    projectId: "guides-52089",
+    storageBucket: "guides-52089.firebasestorage.app",
+    messagingSenderId: "805038234377",
+    appId: "1:805038234377:web:86f38cab44549bd97e91d8",
+    measurementId: "G-PM9FMXT93N"
+};
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        window.firebaseAuth = auth;
+        window.firebaseDB = db;
+        window.firebaseFns = {
+            signInWithEmailAndPassword, signOut, onAuthStateChanged,
+            collection, addDoc, getDocs, query, orderBy, serverTimestamp,
+            deleteDoc, doc, updateDoc, getDoc, writeBatch
+        };
+
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+
+    <style>
+        :root {
+            --primary: #00767c;
+            --primary-light: #e0f2f1;
+            --primary-hover: #005f63;
+            --blue: #0284c7;
+            --blue-light: #e0f2fe;
+            --gold: #f59e0b;
+            --gold-light: #fef3c7;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --danger: #ef4444;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+            --radius: 16px;
+            --font-main: 'Tajawal', sans-serif;
+        }
+
+        * { box-sizing: border-box; outline: none; }
+
+        body {
+            margin: 0;
+            font-family: var(--font-main);
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding: 30px 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary), #80cbc4);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            margin: 0;
+            color: var(--primary);
+        }
+
+        .settings-btn {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .settings-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-50%) rotate(45deg);
+        }
+
+        .tabs-wrapper {
+            background: var(--card-bg);
+            padding: 8px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            font-family: var(--font-main);
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active { background: var(--primary-light); color: var(--primary); }
+        .tab-btn:hover:not(.active) { background: #f3f4f6; }
+
+        .search-container { position: relative; margin-bottom: 25px; }
+
+        .search-input {
+            width: 100%;
+            padding: 16px 50px 16px 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            font-family: var(--font-main);
+            font-size: 15px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-light);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .guides-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 200px;
+        }
+
+        .guide-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .guide-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+            border-color: var(--primary);
+        }
+
+        .guide-info { flex: 1; min-width: 200px; }
+
+        .guide-category {
+            font-size: 11px;
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .guide-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .guide-actions { display: flex; gap: 8px; margin-right: auto; }
+
+        .action-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        .action-btn.pdf { background: var(--blue-light); color: var(--blue); }
+        .action-btn.pdf:hover { background: var(--blue); color: white; }
+        .action-btn.video { background: var(--primary-light); color: var(--primary); }
+        .action-btn.video:hover { background: var(--primary); color: white; }
+        .action-btn.rate { background: var(--gold-light); color: var(--gold); }
+        .action-btn.rate:hover { background: var(--gold); color: white; }
+
+        .empty-state, .loading-state, .error-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+            font-size: 14px;
+            display: none;
+        }
+        
+        .error-state { color: #ef4444; }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px auto;
+        }
+        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* المودال */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            animation: fadeIn 0.2s forwards;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: #f3f4f6;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            z-index: 5;
+        }
+
+        .modal-close:hover { background: var(--danger); color: white; }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 0 0 8px 0;
+            text-align: center;
+        }
+
+        .modal-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .form-group { margin-bottom: 18px; }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: var(--font-main);
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .form-textarea { min-height: 80px; resize: vertical; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: none;
+            font-family: var(--font-main);
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-block { width: 100%; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+
+        .btn-danger { background: var(--danger); color: white; padding: 8px 14px; font-size: 13px; }
+        .btn-danger:hover { background: #dc2626; }
+
+        .btn-secondary { background: #f3f4f6; color: var(--text-main); padding: 8px 14px; font-size: 13px; }
+        .btn-secondary:hover { background: #e5e7eb; }
+
+        .btn-edit { background: var(--blue-light); color: var(--blue); padding: 8px 14px; font-size: 13px; }
+        .btn-edit:hover { background: var(--blue); color: white; }
+
+        /* النجوم */
+        .stars-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            direction: ltr;
+            margin: 10px 0;
+        }
+
+        .star {
+            width: 38px;
+            height: 38px;
+            cursor: pointer;
+            color: #d1d5db;
+            transition: all 0.2s;
+        }
+
+        .star:hover { transform: scale(1.15); }
+        .star.active { color: var(--gold); }
+
+        .helpful-options { display: flex; gap: 10px; margin-top: 8px; }
+
+        .helpful-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            background: var(--card-bg);
+            font-family: var(--font-main);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .helpful-btn.selected.yes { background: var(--success); color: white; border-color: var(--success); }
+        .helpful-btn.selected.no { background: var(--danger); color: white; border-color: var(--danger); }
+        .helpful-btn:hover:not(.selected) { background: #f3f4f6; }
+
+        /* التنبيهات */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert.show { display: block; animation: fadeIn 0.3s forwards; }
+        .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+        /* لوحة الإدارة */
+        .admin-modal { max-width: 950px; }
+
+        .admin-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .admin-tab-btn {
+            padding: 10px 18px;
+            border: none;
+            background: transparent;
+            font-family: var(--font-main);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .admin-tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .admin-tab-btn:hover:not(.active) { color: var(--text-main); }
+
+        .admin-tab-content { display: none; }
+        .admin-tab-content.active { display: block; }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary-light), #f0fdfa);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+            display: block;
+        }
+
+        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+        .admin-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .admin-filters select, .admin-filters input {
+            flex: 1;
+            min-width: 150px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-family: var(--font-main);
+            font-size: 13px;
+        }
+
+        .ratings-list, .admin-guides-list {
+            max-height: 450px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .rating-item, .admin-guide-item {
+            background: var(--bg);
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .rating-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .rating-guide-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .rating-meta {
+            display: flex;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .rating-stars {
+            color: var(--gold);
+            font-size: 16px;
+            letter-spacing: 2px;
+            direction: ltr;
+        }
+
+        .rating-helpful {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .rating-helpful.yes { background: #d1fae5; color: #065f46; }
+        .rating-helpful.no { background: #fee2e2; color: #991b1b; }
+
+        .rating-comment {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-main);
+            margin-top: 8px;
+            border-right: 3px solid var(--primary);
+        }
+
+        .rating-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .empty-ratings {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            background: #fee2e2;
+            color: var(--danger);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-weight: 700;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .logout-btn:hover { background: var(--danger); color: white; }
+
+        .admin-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .admin-toolbar .btn { padding: 10px 16px; font-size: 13px; }
+
+        .admin-guide-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .admin-guide-info { flex: 1; min-width: 200px; }
+
+        .admin-guide-info h4 {
+            margin: 0 0 4px 0;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .admin-guide-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .badge-cat { background: var(--primary-light); color: var(--primary); }
+        .badge-type { background: #fef3c7; color: #92400e; }
+        .badge-link { background: var(--blue-light); color: var(--blue); }
+
+        .admin-guide-actions { display: flex; gap: 6px; }
+
+        @media (max-width: 600px) {
+            .guide-card { padding: 15px; }
+            .action-btn { width: 36px; height: 36px; }
+            .header h1 { font-size: 18px; padding: 0 50px; }
+            .modal { padding: 20px; }
+            .settings-btn { left: 10px; width: 38px; height: 38px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header class="header">
+            <button class="settings-btn" onclick="openLoginModal()" title="إعدادات المدير">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+            <h1>الأدلة الإرشادية لنظام Blackboard Ultra</h1>
+        </header>
+
+        <div class="tabs-wrapper">
+            <button class="tab-btn active" onclick="switchTab('faculty', event)">عضو هيئة التدريس</button>
+            <button class="tab-btn" onclick="switchTab('students', event)">المتعلم</button>
+        </div>
+
+        <div class="search-container">
+            <div class="search-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+            <input type="text" id="searchInput" class="search-input" placeholder="ابحث عن اسم الدليل..." onkeyup="filterGuides()">
+        </div>
+
+        <div id="loadingState" class="loading-state" style="display: block;">
+            <div class="loader"></div>
+            جاري تحميل الأدلة...
+        </div>
+
+        <div id="errorState" class="error-state">
+            <p><strong>تنبيه:</strong> لم نتمكن من الاتصال بقاعدة البيانات</p>
+            <p style="font-size:12px;">يرجى التحقق من اتصال الإنترنت والمحاولة لاحقاً.</p>
+        </div>
+
+        <div id="guidesList" class="guides-list"></div>
+
+        <div id="emptyState" class="empty-state">لا توجد أدلة لعرضها</div>
+
+    </div>
+
+    <!-- مودال التقييم -->
+    <div class="modal-overlay" id="ratingModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('ratingModal')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <h2 class="modal-title">تقييم الدليل</h2>
+            <p class="modal-subtitle" id="ratingGuideTitle"></p>
+
+            <div id="ratingAlert" class="alert"></div>
+
+            <div class="form-group">
+                <label class="form-label">هل كان الدليل مفيداً؟</label>
+                <div class="helpful-options">
+                    <button type="button" class="helpful-btn" data-value="yes" onclick="selectHelpful('yes')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+                        نعم
+                    </button>
+                    <button type="button" class="helpful-btn" data-value="no" onclick="selectHelpful('no')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path></svg>
+                        لا
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">تقييمك من 5</label>
+                <div class="stars-container" id="starsContainer">
+                    <svg class="star" data-value="1" viewBox="0 0 24 24" fill="currentColor" onclick="selectRating(1)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <svg class="star" data-value="2" viewBox="0 0 24 24" fill="currentColor" onclick="selectRating(2)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <svg class="star" data-value="3" viewBox="0 0 24 24" fill="currentColor" onclick="selectRating(3)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <svg class="star" data-value="4" viewBox="0 0 24 24" fill="currentColor" onclick="selectRating(4)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    <svg class="star" data-value="5" viewBox="0 0 24 24" fill="currentColor" onclick="selectRating(5)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="commentInput">مقترح أو ملاحظة (اختياري)</label>
+                <textarea id="commentInput" class="form-textarea" placeholder="اكتب اقتراحك أو ملاحظتك هنا..."></textarea>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="submitRatingBtn" onclick="submitRating()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                إرسال التقييم
+            </button>
+        </div>
+    </div>
+
+    <!-- مودال تسجيل الدخول -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('loginModal')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <h2 class="modal-title">دخول المدير</h2>
+            <p class="modal-subtitle">يرجى إدخال بيانات الدخول للوصول إلى لوحة الإدارة</p>
+
+            <div id="loginAlert" class="alert"></div>
+
+            <div class="form-group">
+                <label class="form-label" for="emailInput">البريد الإلكتروني</label>
+                <input type="email" id="emailInput" class="form-input" placeholder="admin@example.com" autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="passwordInput">كلمة المرور</label>
+                <input type="password" id="passwordInput" class="form-input" placeholder="••••••••" autocomplete="current-password">
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="loginBtn" onclick="loginAdmin()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                دخول
+            </button>
+        </div>
+    </div>
+
+    <!-- مودال لوحة الإدارة -->
+    <div class="modal-overlay" id="adminModal">
+        <div class="modal admin-modal">
+            <button class="modal-close" onclick="closeModal('adminModal')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+
+            <div class="admin-header">
+                <div>
+                    <h2 class="modal-title" style="text-align:right; margin:0;">لوحة التحكم</h2>
+                    <p style="font-size:12px; color:var(--text-muted); margin:4px 0 0 0;" id="adminUserEmail"></p>
+                </div>
+                <button class="logout-btn" onclick="logoutAdmin()">تسجيل الخروج</button>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="admin-tab-btn active" data-tab="guides" onclick="switchAdminTab('guides', event)">
+                    📚 إدارة الأدلة
+                </button>
+                <button class="admin-tab-btn" data-tab="ratings" onclick="switchAdminTab('ratings', event)">
+                    ⭐ التقييمات
+                </button>
+            </div>
+
+            <!-- تبويب إدارة الأدلة -->
+            <div class="admin-tab-content active" id="adminTab-guides">
+                <div class="admin-toolbar">
+                    <button class="btn btn-primary" onclick="openGuideForm()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        إضافة دليل جديد
+                    </button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('importExcelInput').click()">
+                        📥 استيراد من Excel
+                    </button>
+                    <input type="file" id="importExcelInput" accept=".xlsx,.xls" style="display:none" onchange="handleExcelImport(event)">
+                </div>
+
+                <div class="admin-filters">
+                    <select id="filterGuideType" onchange="renderAdminGuides()">
+                        <option value="all">كل الأنواع</option>
+                        <option value="faculty">عضو هيئة التدريس</option>
+                        <option value="students">المتعلم</option>
+                    </select>
+                    <input type="text" id="filterGuideSearch" placeholder="ابحث في الأدلة..." onkeyup="renderAdminGuides()">
+                </div>
+
+                <div class="admin-guides-list" id="adminGuidesList">
+                    <div class="loading-state" style="display:block;"><div class="loader"></div>جاري التحميل...</div>
+                </div>
+            </div>
+
+            <!-- تبويب التقييمات -->
+            <div class="admin-tab-content" id="adminTab-ratings">
+                <div class="admin-stats" id="adminStats"></div>
+
+                <div class="admin-filters">
+                    <select id="filterHelpful" onchange="renderAdminRatings()">
+                        <option value="all">كل التقييمات</option>
+                        <option value="yes">المفيدة فقط</option>
+                        <option value="no">غير المفيدة فقط</option>
+                    </select>
+                    <select id="filterStars" onchange="renderAdminRatings()">
+                        <option value="all">كل النجوم</option>
+                        <option value="5">5 نجوم</option>
+                        <option value="4">4 نجوم</option>
+                        <option value="3">3 نجوم</option>
+                        <option value="2">2 نجوم</option>
+                        <option value="1">1 نجمة</option>
+                    </select>
+                    <input type="text" id="filterSearch" placeholder="ابحث في الأدلة..." onkeyup="renderAdminRatings()">
+                </div>
+
+                <div class="ratings-list" id="ratingsList">
+                    <div class="loading-state" style="display:block;"><div class="loader"></div>جاري التحميل...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال إضافة/تعديل دليل -->
+    <div class="modal-overlay" id="guideFormModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('guideFormModal')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <h2 class="modal-title" id="guideFormTitle">إضافة دليل جديد</h2>
+            <p class="modal-subtitle">يرجى إدخال بيانات الدليل</p>
+
+            <div id="guideFormAlert" class="alert"></div>
+
+            <div class="form-group">
+                <label class="form-label" for="guideTitleInput">عنوان الدليل *</label>
+                <input type="text" id="guideTitleInput" class="form-input" placeholder="مثال: كيفية إنشاء اختبار">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="guideCategoryInput">التصنيف</label>
+                <input type="text" id="guideCategoryInput" class="form-input" placeholder="مثال: الاختبارات" list="categoriesList">
+                <datalist id="categoriesList"></datalist>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="guideTypeInput">نوع الدليل *</label>
+                <select id="guideTypeInput" class="form-select">
+                    <option value="faculty">عضو هيئة التدريس</option>
+                    <option value="students">المتعلم</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="guidePdfInput">رابط PDF</label>
+                <input type="url" id="guidePdfInput" class="form-input" placeholder="https://...">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="guideVideoInput">رابط الفيديو</label>
+                <input type="url" id="guideVideoInput" class="form-input" placeholder="https://...">
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="saveGuideBtn" onclick="saveGuide()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                حفظ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // الحالة العامة
+        // ============================================================
+        let allGuides = [];
+        let currentTab = 'faculty';
+        let currentRating = { stars: 0, helpful: null, guideId: '', guideTitle: '', guideCategory: '', guideType: '' };
+        let allRatings = [];
+        let firebaseReady = false;
+        let editingGuideId = null;
+
+        window.addEventListener('firebase-ready', () => {
+            firebaseReady = true;
+            window.firebaseFns.onAuthStateChanged(window.firebaseAuth, (user) => {
+                if (user) {
+                    document.getElementById('adminUserEmail').textContent = user.email;
+                }
+            });
+            loadGuides();
+        });
+
+        // ============================================================
+        // تحميل الأدلة من Firebase
+        // ============================================================
+        async function loadGuides() {
+            try {
+                const { collection, getDocs, query, orderBy } = window.firebaseFns;
+                const q = query(collection(window.firebaseDB, 'guides'), orderBy('createdAt', 'asc'));
+                const snapshot = await getDocs(q);
+                
+                allGuides = [];
+                snapshot.forEach(docSnap => {
+                    allGuides.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                document.getElementById('loadingState').style.display = 'none';
+                renderGuides();
+            } catch (error) {
+                console.error('Error loading guides:', error);
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('errorState').style.display = 'block';
+            }
+        }
+
+        // ============================================================
+        // عرض الأدلة للمستخدم
+        // ============================================================
+        function renderGuides() {
+            const container = document.getElementById('guidesList');
+            const searchVal = document.getElementById('searchInput').value.toLowerCase();
+            const emptyState = document.getElementById('emptyState');
+            
+            container.innerHTML = '';
+            
+            const data = allGuides.filter(g => g.type === currentTab);
+            let hasResults = false;
+
+            if (data.length === 0) {
+                emptyState.style.display = 'block';
+                emptyState.textContent = 'لا توجد أدلة لعرضها';
+                return;
+            }
+
+            data.forEach(item => {
+                const title = item.title || '';
+                const category = item.category || 'عام';
+                
+                if (title.toLowerCase().includes(searchVal) || category.toLowerCase().includes(searchVal)) {
+                    hasResults = true;
+                    
+                    const card = document.createElement('div');
+                    card.className = 'guide-card';
+                    
+                    let linksHtml = '';
+                    
+                    if (item.pdf && item.pdf.toString().trim() !== "") {
+                        linksHtml += `
+                            <a href="${escapeHtml(item.pdf)}" target="_blank" rel="noopener" class="action-btn pdf" title="تحميل دليل PDF">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    <polyline points="10 9 9 9 8 9"></polyline>
+                                </svg>
+                            </a>`;
+                    }
+                    
+                    if (item.video && item.video.toString().trim() !== "") {
+                        linksHtml += `
+                            <a href="${escapeHtml(item.video)}" target="_blank" rel="noopener" class="action-btn video" title="مشاهدة فيديو">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            </a>`;
+                    }
+
+                    linksHtml += `
+                        <button type="button" class="action-btn rate" title="قيّم هذا الدليل" 
+                                onclick="openRatingModal('${item.id}', '${escapeHtml(title)}', '${escapeHtml(category)}', '${currentTab}')">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                        </button>`;
+
+                    card.innerHTML = `
+                        <div class="guide-info">
+                            <span class="guide-category">${escapeHtml(category)}</span>
+                            <h3 class="guide-title">${escapeHtml(title)}</h3>
+                        </div>
+                        <div class="guide-actions">${linksHtml}</div>
+                    `;
+                    
+                    container.appendChild(card);
+                }
+            });
+
+            emptyState.style.display = hasResults ? 'none' : 'block';
+            if (!hasResults) emptyState.textContent = 'لا توجد نتائج مطابقة للبحث';
+        }
+
+        function switchTab(type, ev) {
+            currentTab = type;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (ev && ev.target) ev.target.classList.add('active');
+            document.getElementById('searchInput').value = '';
+            renderGuides();
+        }
+
+        function filterGuides() { renderGuides(); }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        // ============================================================
+        // المودالات
+        // ============================================================
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+            if (!document.querySelector('.modal-overlay.active')) {
+                document.body.style.overflow = '';
+            }
+            document.querySelectorAll('.alert').forEach(a => a.classList.remove('show'));
+        }
+
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeModal(overlay.id);
+            });
+        });
+
+        function showAlert(alertId, message, type) {
+            const alert = document.getElementById(alertId);
+            alert.className = `alert alert-${type} show`;
+            alert.textContent = message;
+        }
+
+        // ============================================================
+        // التقييم
+        // ============================================================
+        function openRatingModal(guideId, title, category, type) {
+            currentRating = { stars: 0, helpful: null, guideId, guideTitle: title, guideCategory: category, guideType: type };
+            document.getElementById('ratingGuideTitle').textContent = title;
+            document.getElementById('commentInput').value = '';
+            document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.helpful-btn').forEach(b => b.classList.remove('selected', 'yes', 'no'));
+            openModal('ratingModal');
+        }
+
+        function selectRating(value) {
+            currentRating.stars = value;
+            document.querySelectorAll('.star').forEach(s => {
+                const v = parseInt(s.dataset.value);
+                s.classList.toggle('active', v <= value);
+            });
+        }
+
+        function selectHelpful(value) {
+            currentRating.helpful = value;
+            document.querySelectorAll('.helpful-btn').forEach(b => {
+                b.classList.remove('selected', 'yes', 'no');
+                if (b.dataset.value === value) b.classList.add('selected', value);
+            });
+        }
+
+        async function submitRating() {
+            if (!firebaseReady) {
+                showAlert('ratingAlert', 'النظام لم يكتمل تحميله بعد', 'error');
+                return;
+            }
+            if (currentRating.helpful === null) {
+                showAlert('ratingAlert', 'يرجى الإجابة عن: هل كان الدليل مفيداً؟', 'error');
+                return;
+            }
+            if (currentRating.stars === 0) {
+                showAlert('ratingAlert', 'يرجى اختيار تقييم بالنجوم', 'error');
+                return;
+            }
+
+            const comment = document.getElementById('commentInput').value.trim();
+            const submitBtn = document.getElementById('submitRatingBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري الإرسال...';
+
+            try {
+                const { collection, addDoc, serverTimestamp } = window.firebaseFns;
+                await addDoc(collection(window.firebaseDB, 'ratings'), {
+                    guideId: currentRating.guideId,
+                    guideTitle: currentRating.guideTitle,
+                    guideCategory: currentRating.guideCategory,
+                    guideType: currentRating.guideType,
+                    helpful: currentRating.helpful,
+                    stars: currentRating.stars,
+                    comment: comment,
+                    createdAt: serverTimestamp()
+                });
+
+                showAlert('ratingAlert', '✓ شكراً لك! تم إرسال تقييمك بنجاح', 'success');
+                setTimeout(() => closeModal('ratingModal'), 1500);
+            } catch (error) {
+                console.error('Error submitting rating:', error);
+                showAlert('ratingAlert', 'حدث خطأ أثناء الإرسال', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> إرسال التقييم`;
+            }
+        }
+
+        // ============================================================
+        // تسجيل الدخول
+        // ============================================================
+        function openLoginModal() {
+            if (firebaseReady && window.firebaseAuth.currentUser) {
+                openAdminPanel();
+                return;
+            }
+            document.getElementById('emailInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            openModal('loginModal');
+        }
+
+        async function loginAdmin() {
+            if (!firebaseReady) {
+                showAlert('loginAlert', 'النظام لم يكتمل تحميله بعد', 'error');
+                return;
+            }
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            if (!email || !password) {
+                showAlert('loginAlert', 'يرجى إدخال البريد الإلكتروني وكلمة المرور', 'error');
+                return;
+            }
+
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'جاري التحقق...';
+
+            try {
+                await window.firebaseFns.signInWithEmailAndPassword(window.firebaseAuth, email, password);
+                showAlert('loginAlert', '✓ تم تسجيل الدخول بنجاح', 'success');
+                setTimeout(() => {
+                    closeModal('loginModal');
+                    openAdminPanel();
+                }, 800);
+            } catch (error) {
+                console.error('Login error:', error);
+                let msg = 'بيانات الدخول غير صحيحة';
+                if (error.code === 'auth/invalid-email') msg = 'البريد الإلكتروني غير صالح';
+                else if (['auth/user-not-found', 'auth/wrong-password', 'auth/invalid-credential'].includes(error.code)) msg = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+                else if (error.code === 'auth/too-many-requests') msg = 'محاولات كثيرة، يرجى المحاولة بعد قليل';
+                showAlert('loginAlert', msg, 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg> دخول`;
+            }
+        }
+
+        async function logoutAdmin() {
+            try {
+                await window.firebaseFns.signOut(window.firebaseAuth);
+                closeModal('adminModal');
+            } catch (error) { console.error(error); }
+        }
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && document.getElementById('loginModal').classList.contains('active')) {
+                loginAdmin();
+            }
+        });
+
+        // ============================================================
+        // لوحة الإدارة
+        // ============================================================
+        async function openAdminPanel() {
+            openModal('adminModal');
+            switchAdminTab('guides');
+            await Promise.all([renderAdminGuides(), loadAllRatings()]);
+        }
+
+        function switchAdminTab(tab, ev) {
+            document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (ev && ev.target) {
+                ev.target.classList.add('active');
+            } else {
+                const btn = document.querySelector(`.admin-tab-btn[data-tab="${tab}"]`);
+                if (btn) btn.classList.add('active');
+            }
+            
+            document.getElementById(`adminTab-${tab}`).classList.add('active');
+        }
+
+        // ============================================================
+        // إدارة الأدلة (CRUD)
+        // ============================================================
+        function renderAdminGuides() {
+            const container = document.getElementById('adminGuidesList');
+            const filterType = document.getElementById('filterGuideType').value;
+            const filterSearch = document.getElementById('filterGuideSearch').value.toLowerCase();
+
+            const filtered = allGuides.filter(g => {
+                if (filterType !== 'all' && g.type !== filterType) return false;
+                if (filterSearch) {
+                    const t = (g.title || '').toLowerCase();
+                    const c = (g.category || '').toLowerCase();
+                    if (!t.includes(filterSearch) && !c.includes(filterSearch)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="empty-ratings">لا توجد أدلة. اضغط على "إضافة دليل جديد" لإنشاء أول دليل.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(g => {
+                const typeLabel = g.type === 'faculty' ? '👨‍🏫 هيئة تدريس' : '🎓 متعلم';
+                const hasPdf = g.pdf && g.pdf.toString().trim() !== '';
+                const hasVideo = g.video && g.video.toString().trim() !== '';
+
+                return `
+                    <div class="admin-guide-item">
+                        <div class="admin-guide-info">
+                            <h4>${escapeHtml(g.title || '(بدون عنوان)')}</h4>
+                            <div class="admin-guide-badges">
+                                <span class="badge badge-cat">${escapeHtml(g.category || 'عام')}</span>
+                                <span class="badge badge-type">${typeLabel}</span>
+                                ${hasPdf ? '<span class="badge badge-link">📄 PDF</span>' : ''}
+                                ${hasVideo ? '<span class="badge badge-link">🎬 فيديو</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="admin-guide-actions">
+                            <button class="btn btn-edit" onclick="editGuide('${g.id}')">تعديل</button>
+                            <button class="btn btn-danger" onclick="deleteGuide('${g.id}')">حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openGuideForm(guideId = null) {
+            editingGuideId = guideId;
+            const titleEl = document.getElementById('guideFormTitle');
+
+            const categories = [...new Set(allGuides.map(g => g.category).filter(Boolean))];
+            const datalist = document.getElementById('categoriesList');
+            datalist.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+
+            if (guideId) {
+                const guide = allGuides.find(g => g.id === guideId);
+                if (!guide) return;
+                titleEl.textContent = 'تعديل الدليل';
+                document.getElementById('guideTitleInput').value = guide.title || '';
+                document.getElementById('guideCategoryInput').value = guide.category || '';
+                document.getElementById('guideTypeInput').value = guide.type || 'faculty';
+                document.getElementById('guidePdfInput').value = guide.pdf || '';
+                document.getElementById('guideVideoInput').value = guide.video || '';
+            } else {
+                titleEl.textContent = 'إضافة دليل جديد';
+                document.getElementById('guideTitleInput').value = '';
+                document.getElementById('guideCategoryInput').value = '';
+                document.getElementById('guideTypeInput').value = 'faculty';
+                document.getElementById('guidePdfInput').value = '';
+                document.getElementById('guideVideoInput').value = '';
+            }
+
+            openModal('guideFormModal');
+        }
+
+        function editGuide(id) { openGuideForm(id); }
+
+        async function saveGuide() {
+            const title = document.getElementById('guideTitleInput').value.trim();
+            const category = document.getElementById('guideCategoryInput').value.trim() || 'عام';
+            const type = document.getElementById('guideTypeInput').value;
+            const pdf = document.getElementById('guidePdfInput').value.trim();
+            const video = document.getElementById('guideVideoInput').value.trim();
+
+            if (!title) {
+                showAlert('guideFormAlert', 'يرجى إدخال عنوان الدليل', 'error');
+                return;
+            }
+            if (!pdf && !video) {
+                showAlert('guideFormAlert', 'يرجى إدخال رابط PDF أو رابط فيديو على الأقل', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveGuideBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'جاري الحفظ...';
+
+            try {
+                const { collection, addDoc, doc, updateDoc, serverTimestamp } = window.firebaseFns;
+                const guideData = { title, category, type, pdf, video };
+
+                if (editingGuideId) {
+                    guideData.updatedAt = serverTimestamp();
+                    await updateDoc(doc(window.firebaseDB, 'guides', editingGuideId), guideData);
+                    const idx = allGuides.findIndex(g => g.id === editingGuideId);
+                    if (idx !== -1) allGuides[idx] = { ...allGuides[idx], ...guideData };
+                    showAlert('guideFormAlert', '✓ تم تحديث الدليل بنجاح', 'success');
+                } else {
+                    guideData.createdAt = serverTimestamp();
+                    const ref = await addDoc(collection(window.firebaseDB, 'guides'), guideData);
+                    allGuides.push({ id: ref.id, ...guideData });
+                    showAlert('guideFormAlert', '✓ تمت إضافة الدليل بنجاح', 'success');
+                }
+
+                renderAdminGuides();
+                renderGuides();
+
+                setTimeout(() => closeModal('guideFormModal'), 1000);
+            } catch (error) {
+                console.error('Error saving guide:', error);
+                showAlert('guideFormAlert', 'حدث خطأ أثناء الحفظ', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> حفظ`;
+            }
+        }
+
+        async function deleteGuide(id) {
+            const guide = allGuides.find(g => g.id === id);
+            if (!guide) return;
+            if (!confirm(`هل أنت متأكد من حذف الدليل: "${guide.title}"؟\n\nملاحظة: لن يتم حذف التقييمات السابقة لهذا الدليل.`)) return;
+
+            try {
+                const { doc, deleteDoc } = window.firebaseFns;
+                await deleteDoc(doc(window.firebaseDB, 'guides', id));
+                allGuides = allGuides.filter(g => g.id !== id);
+                renderAdminGuides();
+                renderGuides();
+            } catch (error) {
+                console.error('Error deleting guide:', error);
+                alert('حدث خطأ أثناء الحذف');
+            }
+        }
+
+        // ============================================================
+        // استيراد من Excel
+        // ============================================================
+        async function handleExcelImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            event.target.value = '';
+
+            if (!confirm('سيتم استيراد كل الأدلة من ملف Excel وإضافتها لقاعدة البيانات.\n\nهل تريد المتابعة؟')) return;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(worksheet);
+
+                const { collection, writeBatch, doc, serverTimestamp } = window.firebaseFns;
+                const batch = writeBatch(window.firebaseDB);
+                let count = 0;
+
+                rows.forEach(row => {
+                    if (!row['عنوان الدليل']) return;
+                    
+                    const typeRaw = row['نوع الدليل'] ? String(row['نوع الدليل']).trim() : '';
+                    let type = '';
+                    if (typeRaw.includes('هيئة تدريس')) type = 'faculty';
+                    else if (typeRaw.includes('المتعلم') || typeRaw.includes('طالب')) type = 'students';
+                    else return;
+
+                    const newDoc = doc(collection(window.firebaseDB, 'guides'));
+                    batch.set(newDoc, {
+                        title: String(row['عنوان الدليل']).trim(),
+                        category: row['التصنيف'] ? String(row['التصنيف']).trim() : 'عام',
+                        type: type,
+                        pdf: row['رابط PDF'] ? String(row['رابط PDF']).trim() : '',
+                        video: row['رابط الفيديو'] ? String(row['رابط الفيديو']).trim() : '',
+                        createdAt: serverTimestamp()
+                    });
+                    count++;
+                });
+
+                if (count === 0) {
+                    alert('لم يتم العثور على بيانات صالحة في الملف.\n\nتأكد من وجود الأعمدة:\n- عنوان الدليل\n- نوع الدليل\n- التصنيف\n- رابط PDF\n- رابط الفيديو');
+                    return;
+                }
+
+                await batch.commit();
+                alert(`✓ تم استيراد ${count} دليل بنجاح!`);
+
+                await loadGuides();
+                renderAdminGuides();
+            } catch (error) {
+                console.error('Import error:', error);
+                alert('حدث خطأ أثناء استيراد الملف: ' + error.message);
+            }
+        }
+
+        // ============================================================
+        // إدارة التقييمات
+        // ============================================================
+        async function loadAllRatings() {
+            const container = document.getElementById('ratingsList');
+            container.innerHTML = `<div class="loading-state" style="display:block;"><div class="loader"></div>جاري التحميل...</div>`;
+
+            try {
+                const { collection, getDocs, query, orderBy } = window.firebaseFns;
+                const q = query(collection(window.firebaseDB, 'ratings'), orderBy('createdAt', 'desc'));
+                const snapshot = await getDocs(q);
+                
+                allRatings = [];
+                snapshot.forEach(docSnap => allRatings.push({ id: docSnap.id, ...docSnap.data() }));
+
+                renderAdminStats();
+                renderAdminRatings();
+            } catch (error) {
+                console.error('Error loading ratings:', error);
+                container.innerHTML = `<div class="empty-ratings">حدث خطأ أثناء التحميل</div>`;
+            }
+        }
+
+        function renderAdminStats() {
+            const stats = document.getElementById('adminStats');
+            const total = allRatings.length;
+            const helpfulYes = allRatings.filter(r => r.helpful === 'yes').length;
+            const helpfulNo = allRatings.filter(r => r.helpful === 'no').length;
+            const avgStars = total > 0 
+                ? (allRatings.reduce((sum, r) => sum + (r.stars || 0), 0) / total).toFixed(1) 
+                : '0.0';
+
+            stats.innerHTML = `
+                <div class="stat-card"><span class="stat-value">${total}</span><span class="stat-label">إجمالي التقييمات</span></div>
+                <div class="stat-card"><span class="stat-value">${avgStars}</span><span class="stat-label">متوسط النجوم</span></div>
+                <div class="stat-card"><span class="stat-value">${helpfulYes}</span><span class="stat-label">مفيد ✓</span></div>
+                <div class="stat-card"><span class="stat-value">${helpfulNo}</span><span class="stat-label">غير مفيد ✗</span></div>
+            `;
+        }
+
+        function renderAdminRatings() {
+            const container = document.getElementById('ratingsList');
+            const filterHelpful = document.getElementById('filterHelpful').value;
+            const filterStars = document.getElementById('filterStars').value;
+            const filterSearch = document.getElementById('filterSearch').value.toLowerCase();
+
+            const filtered = allRatings.filter(r => {
+                if (filterHelpful !== 'all' && r.helpful !== filterHelpful) return false;
+                if (filterStars !== 'all' && r.stars !== parseInt(filterStars)) return false;
+                if (filterSearch && !(r.guideTitle || '').toLowerCase().includes(filterSearch)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="empty-ratings">لا توجد تقييمات</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(r => {
+                const date = r.createdAt && r.createdAt.toDate 
+                    ? r.createdAt.toDate().toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })
+                    : 'الآن';
+                const starsText = '★'.repeat(r.stars || 0) + '☆'.repeat(5 - (r.stars || 0));
+                const typeLabel = r.guideType === 'faculty' ? 'هيئة تدريس' : 'متعلم';
+
+                return `
+                    <div class="rating-item">
+                        <div class="rating-item-header">
+                            <div style="flex:1; min-width:200px;">
+                                <h4 class="rating-guide-title">${escapeHtml(r.guideTitle || '')}</h4>
+                                <div class="rating-meta">
+                                    <span>📂 ${escapeHtml(r.guideCategory || '')}</span>
+                                    <span>👥 ${typeLabel}</span>
+                                    <span>🕐 ${date}</span>
+                                </div>
+                            </div>
+                            <div style="text-align:left;">
+                                <div class="rating-stars">${starsText}</div>
+                                <span class="rating-helpful ${r.helpful}">${r.helpful === 'yes' ? '✓ مفيد' : '✗ غير مفيد'}</span>
+                            </div>
+                        </div>
+                        ${r.comment ? `<div class="rating-comment">${escapeHtml(r.comment)}</div>` : ''}
+                        <div class="rating-actions">
+                            <button class="btn btn-danger" onclick="deleteRating('${r.id}')">حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function deleteRating(id) {
+            if (!confirm('هل أنت متأكد من حذف هذا التقييم؟')) return;
+            try {
+                const { doc, deleteDoc } = window.firebaseFns;
+                await deleteDoc(doc(window.firebaseDB, 'ratings', id));
+                allRatings = allRatings.filter(r => r.id !== id);
+                renderAdminStats();
+                renderAdminRatings();
+            } catch (error) {
+                console.error(error);
+                alert('حدث خطأ أثناء الحذف');
+            }
+        }
+    </script>
+</body>
+</html>
