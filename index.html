@@ -9,8 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
     
-    <!-- مكتبة SheetJS لاستيراد Excel (مرة واحدة فقط) -->
+    <!-- مكتبة SheetJS لاستيراد/تصدير Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+
+    <!-- مكتبة Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
     <!-- Firebase SDKs -->
     <script type="module">
@@ -20,11 +23,11 @@
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { 
             getFirestore, collection, addDoc, getDocs, query, orderBy, 
-            serverTimestamp, deleteDoc, doc, updateDoc, getDoc, writeBatch
+            serverTimestamp, deleteDoc, doc, updateDoc, getDoc, writeBatch, increment
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         // ============================================================
-        // 🔥 إعدادات Firebase - استبدل هذه القيم بإعدادات مشروعك
+        // 🔥 إعدادات Firebase
         // ============================================================
         const firebaseConfig = {
             apiKey: "AIzaSyB6h3rMF35ikyA333u6gas57myFT_JB8HA",
@@ -35,7 +38,6 @@
             appId: "1:805038234377:web:86f38cab44549bd97e91d8",
             measurementId: "G-PM9FMXT93N"
         };
-        
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -46,7 +48,7 @@
         window.firebaseFns = {
             signInWithEmailAndPassword, signOut, onAuthStateChanged,
             collection, addDoc, getDocs, query, orderBy, serverTimestamp,
-            deleteDoc, doc, updateDoc, getDoc, writeBatch
+            deleteDoc, doc, updateDoc, getDoc, writeBatch, increment
         };
 
         window.dispatchEvent(new Event('firebase-ready'));
@@ -57,10 +59,15 @@
             --primary: #00767c;
             --primary-light: #e0f2f1;
             --primary-hover: #005f63;
+            --primary-soft: #80cbc4;
             --blue: #0284c7;
             --blue-light: #e0f2fe;
             --gold: #f59e0b;
             --gold-light: #fef3c7;
+            --purple: #8b5cf6;
+            --purple-light: #ede9fe;
+            --pink: #ec4899;
+            --pink-light: #fce7f3;
             --bg: #f8f9fa;
             --card-bg: #ffffff;
             --text-main: #1f2937;
@@ -107,7 +114,7 @@
             position: absolute;
             top: 0; left: 0; right: 0;
             height: 6px;
-            background: linear-gradient(90deg, var(--primary), #80cbc4);
+            background: linear-gradient(90deg, var(--primary), var(--primary-soft));
         }
 
         .header h1 {
@@ -266,8 +273,23 @@
         .action-btn.pdf:hover { background: var(--blue); color: white; }
         .action-btn.video { background: var(--primary-light); color: var(--primary); }
         .action-btn.video:hover { background: var(--primary); color: white; }
-        .action-btn.rate { background: var(--gold-light); color: var(--gold); }
-        .action-btn.rate:hover { background: var(--gold); color: white; }
+
+        /* أيقونة التقييم - مصغّرة ومتناسقة مع الثيم */
+        .action-btn.rate {
+            width: 36px;
+            height: 36px;
+            background: transparent;
+            color: var(--primary);
+            border: 1.5px solid var(--primary-light);
+        }
+        .action-btn.rate:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+        .action-btn.rate svg {
+            width: 18px;
+            height: 18px;
+        }
 
         .empty-state, .loading-state, .error-state {
             text-align: center;
@@ -478,7 +500,7 @@
         .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
 
         /* لوحة الإدارة */
-        .admin-modal { max-width: 950px; }
+        .admin-modal { max-width: 1100px; }
 
         .admin-header {
             display: flex;
@@ -524,29 +546,152 @@
         .admin-tab-content { display: none; }
         .admin-tab-content.active { display: block; }
 
-        .admin-stats {
+        /* بطاقات الإحصائيات الرئيسية */
+        .dashboard-stats {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             gap: 12px;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
         }
 
-        .stat-card {
-            background: linear-gradient(135deg, var(--primary-light), #f0fdfa);
-            padding: 16px;
-            border-radius: 12px;
+        .dash-stat-card {
+            background: var(--card-bg);
+            padding: 18px;
+            border-radius: 14px;
             border: 1px solid var(--border);
-            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s;
         }
 
-        .stat-value {
-            font-size: 24px;
+        .dash-stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .dash-stat-card .icon-wrap {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .dash-stat-card .icon-wrap.primary { background: var(--primary-light); color: var(--primary); }
+        .dash-stat-card .icon-wrap.gold { background: var(--gold-light); color: var(--gold); }
+        .dash-stat-card .icon-wrap.success { background: var(--success-light); color: var(--success); }
+        .dash-stat-card .icon-wrap.purple { background: var(--purple-light); color: var(--purple); }
+        .dash-stat-card .icon-wrap.pink { background: var(--pink-light); color: var(--pink); }
+        .dash-stat-card .icon-wrap.blue { background: var(--blue-light); color: var(--blue); }
+
+        .dash-stat-value {
+            font-size: 26px;
             font-weight: 800;
-            color: var(--primary);
-            display: block;
+            color: var(--text-main);
+            line-height: 1.2;
+            margin: 0;
         }
 
-        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+        .dash-stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* صف الرسوم البيانية */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-card h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0 0 14px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-card h3::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .chart-canvas-wrap {
+            position: relative;
+            height: 220px;
+        }
+
+        /* قائمة الأدلة الأكثر تقييماً */
+        .top-guides-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .top-guide-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: var(--bg);
+            border-radius: 10px;
+            font-size: 13px;
+            gap: 8px;
+        }
+
+        .top-guide-rank {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .top-guide-rank.gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+        .top-guide-rank.silver { background: linear-gradient(135deg, #d1d5db, #9ca3af); }
+        .top-guide-rank.bronze { background: linear-gradient(135deg, #fdba74, #c2410c); }
+
+        .top-guide-title {
+            flex: 1;
+            font-weight: 600;
+            color: var(--text-main);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .top-guide-count {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 12px;
+            white-space: nowrap;
+        }
 
         .admin-filters {
             display: flex;
@@ -705,8 +850,19 @@
         .badge-cat { background: var(--primary-light); color: var(--primary); }
         .badge-type { background: #fef3c7; color: #92400e; }
         .badge-link { background: var(--blue-light); color: var(--blue); }
+        .badge-views { background: var(--purple-light); color: var(--purple); }
 
         .admin-guide-actions { display: flex; gap: 6px; }
+
+        .empty-chart {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            font-size: 13px;
+            text-align: center;
+        }
 
         @media (max-width: 600px) {
             .guide-card { padding: 15px; }
@@ -714,6 +870,7 @@
             .header h1 { font-size: 18px; padding: 0 50px; }
             .modal { padding: 20px; }
             .settings-btn { left: 10px; width: 38px; height: 38px; }
+            .charts-row { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -851,7 +1008,10 @@
             </div>
 
             <div class="admin-tabs">
-                <button class="admin-tab-btn active" data-tab="guides" onclick="switchAdminTab('guides', event)">
+                <button class="admin-tab-btn active" data-tab="dashboard" onclick="switchAdminTab('dashboard', event)">
+                    📊 لوحة المعلومات
+                </button>
+                <button class="admin-tab-btn" data-tab="guides" onclick="switchAdminTab('guides', event)">
                     📚 إدارة الأدلة
                 </button>
                 <button class="admin-tab-btn" data-tab="ratings" onclick="switchAdminTab('ratings', event)">
@@ -859,8 +1019,75 @@
                 </button>
             </div>
 
+            <!-- تبويب لوحة المعلومات (الإحصائيات والرسوم) -->
+            <div class="admin-tab-content active" id="adminTab-dashboard">
+                <div class="admin-toolbar">
+                    <button class="btn btn-success" onclick="exportFullReport()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        تصدير التقرير الكامل (Excel)
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadDashboard()">
+                        🔄 تحديث البيانات
+                    </button>
+                </div>
+
+                <!-- بطاقات الإحصائيات الرئيسية -->
+                <div class="dashboard-stats" id="dashboardStats"></div>
+
+                <!-- صف الرسوم البيانية -->
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3>توزيع الأدلة حسب النوع</h3>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="chartGuideTypes"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>توزيع التقييمات بالنجوم</h3>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="chartStars"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3>نسبة الإفادة (مفيد / غير مفيد)</h3>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="chartHelpful"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>التقييمات حسب التصنيف</h3>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="chartCategories"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3>🏆 الأكثر تقييماً</h3>
+                        <div class="top-guides-list" id="topRatedList"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>👁️ الأكثر زيارة</h3>
+                        <div class="top-guides-list" id="topViewedList"></div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card" style="grid-column: 1 / -1;">
+                        <h3>📈 التقييمات خلال آخر 30 يوماً</h3>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="chartTimeline"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- تبويب إدارة الأدلة -->
-            <div class="admin-tab-content active" id="adminTab-guides">
+            <div class="admin-tab-content" id="adminTab-guides">
                 <div class="admin-toolbar">
                     <button class="btn btn-primary" onclick="openGuideForm()">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -888,7 +1115,12 @@
 
             <!-- تبويب التقييمات -->
             <div class="admin-tab-content" id="adminTab-ratings">
-                <div class="admin-stats" id="adminStats"></div>
+                <div class="admin-toolbar">
+                    <button class="btn btn-success" onclick="exportRatingsOnly()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        تصدير التقييمات (Excel)
+                    </button>
+                </div>
 
                 <div class="admin-filters">
                     <select id="filterHelpful" onchange="renderAdminRatings()">
@@ -971,6 +1203,27 @@
         let allRatings = [];
         let firebaseReady = false;
         let editingGuideId = null;
+        let chartsCache = {}; // لحفظ الرسوم البيانية
+
+        // ألوان الرسوم
+        const CHART_COLORS = {
+            primary: '#00767c',
+            primarySoft: '#80cbc4',
+            gold: '#f59e0b',
+            success: '#10b981',
+            danger: '#ef4444',
+            blue: '#0284c7',
+            purple: '#8b5cf6',
+            pink: '#ec4899',
+            palette: ['#00767c', '#0284c7', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#ef4444', '#80cbc4']
+        };
+
+        // إعدادات Chart.js العامة
+        if (typeof Chart !== 'undefined') {
+            Chart.defaults.font.family = "'Tajawal', sans-serif";
+            Chart.defaults.font.size = 12;
+            Chart.defaults.color = '#374151';
+        }
 
         window.addEventListener('firebase-ready', () => {
             firebaseReady = true;
@@ -983,7 +1236,7 @@
         });
 
         // ============================================================
-        // تحميل الأدلة من Firebase
+        // تحميل الأدلة
         // ============================================================
         async function loadGuides() {
             try {
@@ -1038,7 +1291,7 @@
                     
                     if (item.pdf && item.pdf.toString().trim() !== "") {
                         linksHtml += `
-                            <a href="${escapeHtml(item.pdf)}" target="_blank" rel="noopener" class="action-btn pdf" title="تحميل دليل PDF">
+                            <a href="${escapeHtml(item.pdf)}" target="_blank" rel="noopener" class="action-btn pdf" title="تحميل دليل PDF" onclick="trackView('${item.id}')">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                     <polyline points="14 2 14 8 20 8"></polyline>
@@ -1051,16 +1304,17 @@
                     
                     if (item.video && item.video.toString().trim() !== "") {
                         linksHtml += `
-                            <a href="${escapeHtml(item.video)}" target="_blank" rel="noopener" class="action-btn video" title="مشاهدة فيديو">
+                            <a href="${escapeHtml(item.video)}" target="_blank" rel="noopener" class="action-btn video" title="مشاهدة فيديو" onclick="trackView('${item.id}')">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                             </a>`;
                     }
 
+                    // أيقونة التقييم - مصغّرة ومتناسقة
                     linksHtml += `
                         <button type="button" class="action-btn rate" title="قيّم هذا الدليل" 
                                 onclick="openRatingModal('${item.id}', '${escapeHtml(title)}', '${escapeHtml(category)}', '${currentTab}')">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                             </svg>
                         </button>`;
 
@@ -1078,6 +1332,24 @@
 
             emptyState.style.display = hasResults ? 'none' : 'block';
             if (!hasResults) emptyState.textContent = 'لا توجد نتائج مطابقة للبحث';
+        }
+
+        // ============================================================
+        // تتبع زيارات الدليل
+        // ============================================================
+        async function trackView(guideId) {
+            if (!firebaseReady || !guideId) return;
+            try {
+                const { doc, updateDoc, increment } = window.firebaseFns;
+                await updateDoc(doc(window.firebaseDB, 'guides', guideId), {
+                    views: increment(1)
+                });
+                // تحديث محلي
+                const g = allGuides.find(x => x.id === guideId);
+                if (g) g.views = (g.views || 0) + 1;
+            } catch (error) {
+                console.error('Error tracking view:', error);
+            }
         }
 
         function switchTab(type, ev) {
@@ -1263,8 +1535,10 @@
         // ============================================================
         async function openAdminPanel() {
             openModal('adminModal');
-            switchAdminTab('guides');
-            await Promise.all([renderAdminGuides(), loadAllRatings()]);
+            switchAdminTab('dashboard');
+            await Promise.all([loadGuides(), loadAllRatings()]);
+            renderAdminGuides();
+            renderDashboard();
         }
 
         function switchAdminTab(tab, ev) {
@@ -1279,6 +1553,348 @@
             }
             
             document.getElementById(`adminTab-${tab}`).classList.add('active');
+
+            // إعادة رسم الرسوم البيانية عند فتح تبويب لوحة المعلومات
+            if (tab === 'dashboard') {
+                setTimeout(renderDashboard, 100);
+            }
+        }
+
+        async function loadDashboard() {
+            await Promise.all([loadGuides(), loadAllRatings()]);
+            renderDashboard();
+        }
+
+        // ============================================================
+        // 📊 لوحة المعلومات (Dashboard)
+        // ============================================================
+        function renderDashboard() {
+            renderDashboardStats();
+            renderChartGuideTypes();
+            renderChartStars();
+            renderChartHelpful();
+            renderChartCategories();
+            renderTopRated();
+            renderTopViewed();
+            renderChartTimeline();
+        }
+
+        function renderDashboardStats() {
+            const totalGuides = allGuides.length;
+            const facultyGuides = allGuides.filter(g => g.type === 'faculty').length;
+            const studentsGuides = allGuides.filter(g => g.type === 'students').length;
+            const totalRatings = allRatings.length;
+            const avgStars = totalRatings > 0
+                ? (allRatings.reduce((s, r) => s + (r.stars || 0), 0) / totalRatings).toFixed(1)
+                : '0.0';
+            const helpfulYes = allRatings.filter(r => r.helpful === 'yes').length;
+            const helpfulPct = totalRatings > 0 ? Math.round((helpfulYes / totalRatings) * 100) : 0;
+            const totalViews = allGuides.reduce((s, g) => s + (g.views || 0), 0);
+            const totalComments = allRatings.filter(r => r.comment && r.comment.trim()).length;
+
+            const stats = [
+                { value: totalGuides, label: 'إجمالي الأدلة', icon: '📚', cls: 'primary' },
+                { value: facultyGuides, label: 'أدلة هيئة التدريس', icon: '👨‍🏫', cls: 'blue' },
+                { value: studentsGuides, label: 'أدلة المتعلمين', icon: '🎓', cls: 'purple' },
+                { value: totalRatings, label: 'إجمالي التقييمات', icon: '⭐', cls: 'gold' },
+                { value: avgStars, label: 'متوسط النجوم', icon: '🌟', cls: 'gold' },
+                { value: `${helpfulPct}%`, label: 'نسبة الإفادة', icon: '👍', cls: 'success' },
+                { value: totalViews, label: 'إجمالي الزيارات', icon: '👁️', cls: 'pink' },
+                { value: totalComments, label: 'الملاحظات والمقترحات', icon: '💬', cls: 'primary' },
+            ];
+
+            document.getElementById('dashboardStats').innerHTML = stats.map(s => `
+                <div class="dash-stat-card">
+                    <div class="icon-wrap ${s.cls}" style="font-size:18px;">${s.icon}</div>
+                    <div class="dash-stat-value">${s.value}</div>
+                    <div class="dash-stat-label">${s.label}</div>
+                </div>
+            `).join('');
+        }
+
+        function destroyChart(id) {
+            if (chartsCache[id]) {
+                chartsCache[id].destroy();
+                delete chartsCache[id];
+            }
+        }
+
+        function renderChartGuideTypes() {
+            const ctx = document.getElementById('chartGuideTypes');
+            if (!ctx) return;
+            destroyChart('chartGuideTypes');
+
+            const facultyCount = allGuides.filter(g => g.type === 'faculty').length;
+            const studentsCount = allGuides.filter(g => g.type === 'students').length;
+
+            if (facultyCount + studentsCount === 0) {
+                ctx.parentElement.innerHTML = '<div class="empty-chart">لا توجد أدلة بعد</div>';
+                return;
+            }
+
+            chartsCache.chartGuideTypes = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['عضو هيئة التدريس', 'المتعلم'],
+                    datasets: [{
+                        data: [facultyCount, studentsCount],
+                        backgroundColor: [CHART_COLORS.primary, CHART_COLORS.purple],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 12, font: { size: 12, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderChartStars() {
+            const ctx = document.getElementById('chartStars');
+            if (!ctx) return;
+            destroyChart('chartStars');
+
+            const counts = [1, 2, 3, 4, 5].map(n => allRatings.filter(r => r.stars === n).length);
+
+            if (allRatings.length === 0) {
+                ctx.parentElement.innerHTML = '<div class="empty-chart">لا توجد تقييمات بعد</div>';
+                return;
+            }
+
+            chartsCache.chartStars = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['1 ⭐', '2 ⭐', '3 ⭐', '4 ⭐', '5 ⭐'],
+                    datasets: [{
+                        label: 'عدد التقييمات',
+                        data: counts,
+                        backgroundColor: [
+                            '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981'
+                        ],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }
+                    }
+                }
+            });
+        }
+
+        function renderChartHelpful() {
+            const ctx = document.getElementById('chartHelpful');
+            if (!ctx) return;
+            destroyChart('chartHelpful');
+
+            const yes = allRatings.filter(r => r.helpful === 'yes').length;
+            const no = allRatings.filter(r => r.helpful === 'no').length;
+
+            if (yes + no === 0) {
+                ctx.parentElement.innerHTML = '<div class="empty-chart">لا توجد تقييمات بعد</div>';
+                return;
+            }
+
+            chartsCache.chartHelpful = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['مفيد ✓', 'غير مفيد ✗'],
+                    datasets: [{
+                        data: [yes, no],
+                        backgroundColor: [CHART_COLORS.success, CHART_COLORS.danger],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 12, font: { size: 12, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderChartCategories() {
+            const ctx = document.getElementById('chartCategories');
+            if (!ctx) return;
+            destroyChart('chartCategories');
+
+            // عدد التقييمات لكل تصنيف
+            const catCounts = {};
+            allRatings.forEach(r => {
+                const c = r.guideCategory || 'عام';
+                catCounts[c] = (catCounts[c] || 0) + 1;
+            });
+
+            const labels = Object.keys(catCounts);
+            const data = Object.values(catCounts);
+
+            if (labels.length === 0) {
+                ctx.parentElement.innerHTML = '<div class="empty-chart">لا توجد تقييمات بعد</div>';
+                return;
+            }
+
+            chartsCache.chartCategories = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'عدد التقييمات',
+                        data: data,
+                        backgroundColor: CHART_COLORS.primary,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }
+                    }
+                }
+            });
+        }
+
+        function renderTopRated() {
+            const container = document.getElementById('topRatedList');
+            if (!container) return;
+
+            // تجميع التقييمات حسب الدليل
+            const guideStats = {};
+            allRatings.forEach(r => {
+                if (!r.guideId) return;
+                if (!guideStats[r.guideId]) {
+                    guideStats[r.guideId] = { title: r.guideTitle, count: 0, sum: 0 };
+                }
+                guideStats[r.guideId].count++;
+                guideStats[r.guideId].sum += (r.stars || 0);
+            });
+
+            const sorted = Object.values(guideStats)
+                .map(g => ({ ...g, avg: g.sum / g.count }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 5);
+
+            if (sorted.length === 0) {
+                container.innerHTML = '<div class="empty-chart" style="height:100px;">لا توجد تقييمات بعد</div>';
+                return;
+            }
+
+            container.innerHTML = sorted.map((g, i) => {
+                const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+                return `
+                    <div class="top-guide-row">
+                        <div class="top-guide-rank ${rankClass}">${i + 1}</div>
+                        <div class="top-guide-title" title="${escapeHtml(g.title)}">${escapeHtml(g.title)}</div>
+                        <div class="top-guide-count">${g.count} تقييم · ${g.avg.toFixed(1)}⭐</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTopViewed() {
+            const container = document.getElementById('topViewedList');
+            if (!container) return;
+
+            const sorted = [...allGuides]
+                .filter(g => (g.views || 0) > 0)
+                .sort((a, b) => (b.views || 0) - (a.views || 0))
+                .slice(0, 5);
+
+            if (sorted.length === 0) {
+                container.innerHTML = '<div class="empty-chart" style="height:100px;">لا توجد زيارات بعد</div>';
+                return;
+            }
+
+            container.innerHTML = sorted.map((g, i) => {
+                const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+                return `
+                    <div class="top-guide-row">
+                        <div class="top-guide-rank ${rankClass}">${i + 1}</div>
+                        <div class="top-guide-title" title="${escapeHtml(g.title)}">${escapeHtml(g.title || '')}</div>
+                        <div class="top-guide-count">${g.views || 0} زيارة</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderChartTimeline() {
+            const ctx = document.getElementById('chartTimeline');
+            if (!ctx) return;
+            destroyChart('chartTimeline');
+
+            // آخر 30 يوماً
+            const days = [];
+            const counts = [];
+            const now = new Date();
+            
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(d.getDate() - i);
+                d.setHours(0, 0, 0, 0);
+                days.push(d);
+                counts.push(0);
+            }
+
+            allRatings.forEach(r => {
+                if (!r.createdAt || !r.createdAt.toDate) return;
+                const rDate = r.createdAt.toDate();
+                rDate.setHours(0, 0, 0, 0);
+                const idx = days.findIndex(d => d.getTime() === rDate.getTime());
+                if (idx !== -1) counts[idx]++;
+            });
+
+            const labels = days.map(d => d.toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' }));
+
+            if (allRatings.length === 0) {
+                ctx.parentElement.innerHTML = '<div class="empty-chart">لا توجد تقييمات بعد</div>';
+                return;
+            }
+
+            chartsCache.chartTimeline = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'التقييمات اليومية',
+                        data: counts,
+                        borderColor: CHART_COLORS.primary,
+                        backgroundColor: 'rgba(0, 118, 124, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: CHART_COLORS.primary,
+                        pointRadius: 3,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }
+                    }
+                }
+            });
         }
 
         // ============================================================
@@ -1308,6 +1924,7 @@
                 const typeLabel = g.type === 'faculty' ? '👨‍🏫 هيئة تدريس' : '🎓 متعلم';
                 const hasPdf = g.pdf && g.pdf.toString().trim() !== '';
                 const hasVideo = g.video && g.video.toString().trim() !== '';
+                const views = g.views || 0;
 
                 return `
                     <div class="admin-guide-item">
@@ -1318,6 +1935,7 @@
                                 <span class="badge badge-type">${typeLabel}</span>
                                 ${hasPdf ? '<span class="badge badge-link">📄 PDF</span>' : ''}
                                 ${hasVideo ? '<span class="badge badge-link">🎬 فيديو</span>' : ''}
+                                <span class="badge badge-views">👁️ ${views} زيارة</span>
                             </div>
                         </div>
                         <div class="admin-guide-actions">
@@ -1392,6 +2010,7 @@
                     showAlert('guideFormAlert', '✓ تم تحديث الدليل بنجاح', 'success');
                 } else {
                     guideData.createdAt = serverTimestamp();
+                    guideData.views = 0;
                     const ref = await addDoc(collection(window.firebaseDB, 'guides'), guideData);
                     allGuides.push({ id: ref.id, ...guideData });
                     showAlert('guideFormAlert', '✓ تمت إضافة الدليل بنجاح', 'success');
@@ -1463,6 +2082,7 @@
                         type: type,
                         pdf: row['رابط PDF'] ? String(row['رابط PDF']).trim() : '',
                         video: row['رابط الفيديو'] ? String(row['رابط الفيديو']).trim() : '',
+                        views: 0,
                         createdAt: serverTimestamp()
                     });
                     count++;
@@ -1478,6 +2098,7 @@
 
                 await loadGuides();
                 renderAdminGuides();
+                renderDashboard();
             } catch (error) {
                 console.error('Import error:', error);
                 alert('حدث خطأ أثناء استيراد الملف: ' + error.message);
@@ -1485,11 +2106,150 @@
         }
 
         // ============================================================
+        // 📤 تصدير Excel
+        // ============================================================
+        function exportFullReport() {
+            if (allGuides.length === 0 && allRatings.length === 0) {
+                alert('لا توجد بيانات للتصدير');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+
+            // ===== الورقة 1: ملخص الأدلة مع الإحصائيات =====
+            const guidesSheet = allGuides.map(g => {
+                const guideRatings = allRatings.filter(r => r.guideId === g.id);
+                const total = guideRatings.length;
+                const avgStars = total > 0 
+                    ? (guideRatings.reduce((s, r) => s + (r.stars || 0), 0) / total).toFixed(2)
+                    : '-';
+                const helpfulYes = guideRatings.filter(r => r.helpful === 'yes').length;
+                const helpfulNo = guideRatings.filter(r => r.helpful === 'no').length;
+                const helpfulPct = total > 0 ? Math.round((helpfulYes / total) * 100) + '%' : '-';
+                const comments = guideRatings
+                    .filter(r => r.comment && r.comment.trim())
+                    .map(r => `(${r.stars}⭐) ${r.comment}`)
+                    .join(' || ');
+
+                return {
+                    'عنوان الدليل': g.title || '',
+                    'التصنيف': g.category || '',
+                    'نوع الدليل': g.type === 'faculty' ? 'عضو هيئة التدريس' : 'المتعلم',
+                    'رابط PDF': g.pdf || '',
+                    'رابط الفيديو': g.video || '',
+                    'عدد الزيارات': g.views || 0,
+                    'عدد التقييمات': total,
+                    'متوسط النجوم': avgStars,
+                    'مفيد (نعم)': helpfulYes,
+                    'مفيد (لا)': helpfulNo,
+                    'نسبة الإفادة': helpfulPct,
+                    'الملاحظات والمقترحات': comments || '-'
+                };
+            });
+
+            const ws1 = XLSX.utils.json_to_sheet(guidesSheet);
+            // ضبط عرض الأعمدة
+            ws1['!cols'] = [
+                { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 25 }, { wch: 25 },
+                { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+                { wch: 12 }, { wch: 60 }
+            ];
+            XLSX.utils.book_append_sheet(wb, ws1, 'ملخص الأدلة');
+
+            // ===== الورقة 2: كل التقييمات تفصيلياً =====
+            const ratingsSheet = allRatings.map(r => {
+                const date = r.createdAt && r.createdAt.toDate 
+                    ? r.createdAt.toDate().toLocaleString('ar-SA')
+                    : '';
+                return {
+                    'التاريخ': date,
+                    'عنوان الدليل': r.guideTitle || '',
+                    'التصنيف': r.guideCategory || '',
+                    'نوع الدليل': r.guideType === 'faculty' ? 'عضو هيئة التدريس' : 'المتعلم',
+                    'النجوم': r.stars || 0,
+                    'مفيد؟': r.helpful === 'yes' ? 'نعم' : 'لا',
+                    'الملاحظة/المقترح': r.comment || ''
+                };
+            });
+
+            const ws2 = XLSX.utils.json_to_sheet(ratingsSheet);
+            ws2['!cols'] = [
+                { wch: 22 }, { wch: 30 }, { wch: 18 }, { wch: 18 },
+                { wch: 8 }, { wch: 10 }, { wch: 50 }
+            ];
+            XLSX.utils.book_append_sheet(wb, ws2, 'كل التقييمات');
+
+            // ===== الورقة 3: ملخص عام =====
+            const totalGuides = allGuides.length;
+            const totalRatings = allRatings.length;
+            const avgAllStars = totalRatings > 0
+                ? (allRatings.reduce((s, r) => s + (r.stars || 0), 0) / totalRatings).toFixed(2)
+                : '-';
+            const totalHelpfulYes = allRatings.filter(r => r.helpful === 'yes').length;
+            const totalHelpfulNo = allRatings.filter(r => r.helpful === 'no').length;
+            const totalViews = allGuides.reduce((s, g) => s + (g.views || 0), 0);
+
+            const summarySheet = [
+                { 'البيان': 'إجمالي عدد الأدلة', 'القيمة': totalGuides },
+                { 'البيان': 'أدلة عضو هيئة التدريس', 'القيمة': allGuides.filter(g => g.type === 'faculty').length },
+                { 'البيان': 'أدلة المتعلم', 'القيمة': allGuides.filter(g => g.type === 'students').length },
+                { 'البيان': 'إجمالي عدد التقييمات', 'القيمة': totalRatings },
+                { 'البيان': 'متوسط النجوم العام', 'القيمة': avgAllStars },
+                { 'البيان': 'تقييمات مفيدة (نعم)', 'القيمة': totalHelpfulYes },
+                { 'البيان': 'تقييمات غير مفيدة (لا)', 'القيمة': totalHelpfulNo },
+                { 'البيان': 'نسبة الإفادة العامة', 'القيمة': totalRatings > 0 ? Math.round((totalHelpfulYes / totalRatings) * 100) + '%' : '-' },
+                { 'البيان': 'إجمالي الزيارات', 'القيمة': totalViews },
+                { 'البيان': 'تاريخ التصدير', 'القيمة': new Date().toLocaleString('ar-SA') }
+            ];
+
+            const ws3 = XLSX.utils.json_to_sheet(summarySheet);
+            ws3['!cols'] = [{ wch: 30 }, { wch: 20 }];
+            XLSX.utils.book_append_sheet(wb, ws3, 'ملخص عام');
+
+            // التحميل
+            const fileName = `تقرير_الأدلة_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        function exportRatingsOnly() {
+            if (allRatings.length === 0) {
+                alert('لا توجد تقييمات للتصدير');
+                return;
+            }
+
+            const data = allRatings.map(r => {
+                const date = r.createdAt && r.createdAt.toDate 
+                    ? r.createdAt.toDate().toLocaleString('ar-SA')
+                    : '';
+                return {
+                    'التاريخ': date,
+                    'عنوان الدليل': r.guideTitle || '',
+                    'التصنيف': r.guideCategory || '',
+                    'نوع الدليل': r.guideType === 'faculty' ? 'عضو هيئة التدريس' : 'المتعلم',
+                    'النجوم': r.stars || 0,
+                    'مفيد؟': r.helpful === 'yes' ? 'نعم' : 'لا',
+                    'الملاحظة/المقترح': r.comment || ''
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            ws['!cols'] = [
+                { wch: 22 }, { wch: 30 }, { wch: 18 }, { wch: 18 },
+                { wch: 8 }, { wch: 10 }, { wch: 50 }
+            ];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'التقييمات');
+
+            const fileName = `التقييمات_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        // ============================================================
         // إدارة التقييمات
         // ============================================================
         async function loadAllRatings() {
             const container = document.getElementById('ratingsList');
-            container.innerHTML = `<div class="loading-state" style="display:block;"><div class="loader"></div>جاري التحميل...</div>`;
+            if (container) container.innerHTML = `<div class="loading-state" style="display:block;"><div class="loader"></div>جاري التحميل...</div>`;
 
             try {
                 const { collection, getDocs, query, orderBy } = window.firebaseFns;
@@ -1499,33 +2259,16 @@
                 allRatings = [];
                 snapshot.forEach(docSnap => allRatings.push({ id: docSnap.id, ...docSnap.data() }));
 
-                renderAdminStats();
                 renderAdminRatings();
             } catch (error) {
                 console.error('Error loading ratings:', error);
-                container.innerHTML = `<div class="empty-ratings">حدث خطأ أثناء التحميل</div>`;
+                if (container) container.innerHTML = `<div class="empty-ratings">حدث خطأ أثناء التحميل</div>`;
             }
-        }
-
-        function renderAdminStats() {
-            const stats = document.getElementById('adminStats');
-            const total = allRatings.length;
-            const helpfulYes = allRatings.filter(r => r.helpful === 'yes').length;
-            const helpfulNo = allRatings.filter(r => r.helpful === 'no').length;
-            const avgStars = total > 0 
-                ? (allRatings.reduce((sum, r) => sum + (r.stars || 0), 0) / total).toFixed(1) 
-                : '0.0';
-
-            stats.innerHTML = `
-                <div class="stat-card"><span class="stat-value">${total}</span><span class="stat-label">إجمالي التقييمات</span></div>
-                <div class="stat-card"><span class="stat-value">${avgStars}</span><span class="stat-label">متوسط النجوم</span></div>
-                <div class="stat-card"><span class="stat-value">${helpfulYes}</span><span class="stat-label">مفيد ✓</span></div>
-                <div class="stat-card"><span class="stat-value">${helpfulNo}</span><span class="stat-label">غير مفيد ✗</span></div>
-            `;
         }
 
         function renderAdminRatings() {
             const container = document.getElementById('ratingsList');
+            if (!container) return;
             const filterHelpful = document.getElementById('filterHelpful').value;
             const filterStars = document.getElementById('filterStars').value;
             const filterSearch = document.getElementById('filterSearch').value.toLowerCase();
@@ -1580,8 +2323,8 @@
                 const { doc, deleteDoc } = window.firebaseFns;
                 await deleteDoc(doc(window.firebaseDB, 'ratings', id));
                 allRatings = allRatings.filter(r => r.id !== id);
-                renderAdminStats();
                 renderAdminRatings();
+                renderDashboard();
             } catch (error) {
                 console.error(error);
                 alert('حدث خطأ أثناء الحذف');
